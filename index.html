@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кодуємо й показуємо дані</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* VOICE: зошит інженера — спокійно, по-шкільному, з позначками ручкою.
+   IDEA: аркуші в клітинку один під одним; кожен аркуш — одна дія з кодом або даними.
+   PICTURE: живі «прилади» — лампочки-біти, поле робота, смужка абетки Цезаря, діаграма з даних класу.
+   COLOUR and TYPE: токени «Інженерного зошита» (папір, синя ручка, один помаранчевий акцент); Roboto Condensed, IBM Plex, Caveat.
+   LAYOUT: колонка аркушів до 1240 px, поля праворуч, штамп у кутку; на телефоні — одна колонка без полів. */
+:root{
+  --paper:#f5f2e9; --raised:#fffdf7; --sticky:#fff0a8; --grid:#c6d4e2; --mline:#e07a7c;
+  --ink:#1a2236; --muted:#3f4555; --rule:#7a808b; --pen:#1f47a6; --signal:#ea5a16; --on-signal:#1a2236;
+  --marker:#ffe066; --on-marker:#1a2236; --check:#1b7543; --error:#c42b2b; --desk:#e7e1d1; --wash:#e3e9f5;
+  --display:"Roboto Condensed","Arial Narrow",sans-serif; --sans:"IBM Plex Sans","Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",Consolas,monospace; --hand:Caveat,"Segoe Print",cursive; --cell:24px; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#14335f;--raised:#1c4176;--sticky:#ffe58a;--grid:#2a5088;--mline:#f08c8c;--ink:#eef3fb;--muted:#d3dfef;--rule:#7e9bc6;--pen:#9fd4ff;--signal:#ff8a3d;--on-signal:#14223b;--marker:#ffd84d;--on-marker:#14223b;--check:#74d9a0;--error:#ff8f85;--desk:#0d2546;--wash:#24508c;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#14335f;--raised:#1c4176;--sticky:#ffe58a;--grid:#2a5088;--mline:#f08c8c;--ink:#eef3fb;--muted:#d3dfef;--rule:#7e9bc6;--pen:#9fd4ff;--signal:#ff8a3d;--on-signal:#14223b;--marker:#ffd84d;--on-marker:#14223b;--check:#74d9a0;--error:#ff8f85;--desk:#0d2546;--wash:#24508c;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.55 var(--sans);padding:0 16px 56px;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+.topbar{position:sticky;top:0;z-index:40;margin:0 -16px;background:var(--raised);border-bottom:2px solid var(--ink)}
+.topnav{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:0 auto;padding:8px 16px}
+.topnav a{flex:none;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--pen);text-decoration:none;padding:5px 9px;border:2px solid transparent}
+.topnav a:hover{border-color:var(--pen)}
+.sheet{position:relative;max-width:1240px;margin:28px auto 0;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:var(--cell) var(--cell);border:1px solid var(--rule);padding:calc(var(--cell)*2) calc(var(--cell)*7) calc(var(--cell)*3.5) calc(var(--cell)*2)}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;right:calc(var(--cell)*5);width:3px;background:var(--mline)}
+.margin{position:absolute;top:calc(var(--cell)*2);right:0;width:calc(var(--cell)*5);font:600 26px/1.05 var(--hand);color:var(--pen);text-align:center;padding:0 6px;transform:rotate(-4deg)}
+.stamp{position:absolute;right:10px;bottom:10px;display:flex;height:30px;background:var(--raised);border:2px solid var(--ink);font:600 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.stamp span{display:flex;align-items:center;padding:0 9px;border-left:2px solid var(--rule)}
+.stamp span:first-child{border-left:0;color:var(--ink)}
+@media (max-width:720px){.sheet{--cell:20px;padding:28px 30px 64px 14px}.sheet::before{right:16px}.margin{display:none}.stamp span:nth-child(2){display:none}}
+.label{font:600 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--pen)}
+.display{font:700 clamp(38px,6vw,72px)/1 var(--display);margin:10px 0 0;text-wrap:balance}
+.h2{font:700 clamp(28px,3.6vw,44px)/1.06 var(--display);margin:8px 0 14px;text-wrap:balance}
+.h3{font:600 clamp(20px,2vw,24px)/1.2 var(--display);margin:0 0 6px}
+.lead{font-size:clamp(18px,1.6vw,21px);margin:0 0 14px;max-width:62ch}
+p{margin:0 0 10px;max-width:66ch}
+.muted{color:var(--muted)}
+.hl{background:var(--marker);color:var(--on-marker);padding:0 .15em}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--cell)*1.5);align-items:start}
+.cols--wide{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+@media (max-width:900px){.cols,.cols--wide{grid-template-columns:minmax(0,1fr)}}
+.raised{background:var(--raised);border:2px solid var(--rule);padding:16px 18px}
+.def{position:relative;border:3px solid var(--pen);padding:22px 18px 14px;margin:6px 0 16px}
+.def::before{content:attr(data-tag);position:absolute;top:0;left:14px;transform:translateY(-55%);background:var(--paper);padding:0 8px;font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--pen)}
+.sticky{background:var(--sticky);color:var(--on-marker);transform:rotate(-1.3deg);padding:22px 20px 16px;box-shadow:0 2px 0 #1a223614,0 10px 18px -12px #1a223659;max-width:380px}
+.sticky b.t{display:block;font:600 28px/1 var(--hand);margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:2px solid var(--pen);color:var(--pen);background:var(--raised);padding:6px 14px;font-weight:600;font-size:15px;cursor:pointer;line-height:1.25;text-align:center}
+.btn:hover{background:var(--wash)}
+.btn.on{background:var(--pen);color:var(--raised)}
+.btn.ok{border-color:var(--check);color:var(--check)}
+.btn.bad{border-color:var(--error);color:var(--error);text-decoration:line-through}
+.btn.sig{border-color:var(--signal);background:var(--signal);color:var(--on-signal)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fb{min-height:28px;margin-top:8px;font-weight:600}
+.fb.ok{color:var(--check)}.fb.bad{color:var(--error)}
+input[type=text],textarea{width:100%;min-height:44px;font-size:17px;background:var(--raised);border:2px solid var(--ink);padding:8px 10px;border-radius:0}
+textarea{min-height:84px;resize:vertical;font-family:var(--mono)}
+.mono{font-family:var(--mono)}
+.tbl{width:100%;border-collapse:collapse;background:var(--raised)}
+.tbl th,.tbl td{border:2px solid var(--rule);padding:7px 10px;text-align:left;font-size:16px}
+.tbl th{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--pen)}
+.toc{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;counter-reset:t}
+.toc a{display:grid;grid-template-columns:30px 1fr;gap:8px;color:var(--ink);text-decoration:none;font-size:18px;counter-increment:t;padding:3px 0}
+.toc a::before{content:counter(t);font:600 15px var(--mono);color:var(--pen)}
+.toc a:hover span{text-decoration:underline;text-decoration-color:var(--pen)}
+.sketch{color:var(--pen);width:100%;max-width:420px;height:auto;display:block;margin:auto}
+/* Детектив кодів */
+.det{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{background:var(--raised);border:2px solid var(--rule);padding:12px;display:flex;flex-direction:column;gap:10px}
+.card.done{border-color:var(--check)}
+.vis{height:92px;display:grid;place-items:center;background:var(--paper);border:1px dashed var(--rule);font:600 26px var(--mono);color:var(--ink)}
+.vis svg{height:76px;width:auto;color:var(--ink)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.opts .btn{font-size:14px;padding:4px 6px}
+/* Біти */
+.lamps{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.lamp{width:64px;height:84px;border:3px solid var(--ink);background:var(--raised);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 26px var(--mono)}
+.lamp i{width:30px;height:30px;border-radius:50%;border:3px solid var(--ink);background:transparent}
+.lamp.on i{background:var(--marker);box-shadow:0 0 0 4px #ffe06655}
+.big{font:700 clamp(36px,5vw,56px)/1 var(--mono);color:var(--ink)}
+.big.sig{color:var(--signal)}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat > div{background:var(--raised);border:2px solid var(--rule);padding:10px 14px}
+.stat small{display:block;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+/* Робот */
+.field{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:3px;background:var(--ink);border:3px solid var(--ink);width:100%;max-width:440px;aspect-ratio:6/5}
+.field div{background:var(--raised);display:grid;place-items:center;font:700 22px var(--mono);position:relative}
+.field .wall{background:repeating-linear-gradient(45deg,var(--rule) 0 4px,var(--raised) 4px 10px)}
+.field .trail{background:var(--wash)}
+.field .star::after{content:"★";color:var(--signal);font-size:30px}
+.field .bot{background:var(--pen)!important}
+.field .bot::after{content:"";width:46%;height:46%;border:4px solid var(--raised);border-radius:4px}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-family:var(--mono);margin:10px 0}
+/* Цезар */
+.strip{display:grid;grid-template-columns:repeat(33,minmax(26px,1fr));overflow-x:auto;border:2px solid var(--ink);background:var(--raised)}
+.strip span{display:grid;place-items:center;height:34px;font:600 16px var(--mono);border-right:1px solid var(--rule)}
+.strip .b{border-top:1px solid var(--rule);color:var(--pen)}
+.strip .h{background:var(--marker);color:var(--on-marker)}
+.scroll{overflow-x:auto}
+input[type=range]{width:100%;max-width:320px;accent-color:var(--pen);min-height:44px}
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.words .card{gap:6px}
+/* Дані */
+.ed{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:6px}
+.ed input{min-height:44px;font-size:16px;background:var(--raised);border:2px solid var(--rule);padding:6px 8px}
+.view{min-height:300px;background:var(--raised);border:2px solid var(--ink);padding:14px}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) 1fr 3ch;gap:10px;align-items:center}
+.bar i{display:block;height:30px;background:repeating-linear-gradient(45deg,var(--pen) 0 3px,transparent 3px 9px);border:2px solid var(--pen)}
+.bar.top i{background:var(--signal);border-color:var(--signal)}
+.bar b{text-align:right;font-family:var(--mono)}
+.pict{display:flex;flex-wrap:wrap;gap:5px}
+.pict i{width:22px;height:22px;border:2px solid var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:15px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:16px;height:16px;border:2px solid var(--ink)}
+.pie{width:min(260px,100%);height:auto;display:block}
+/* Лікар */
+.poster{position:relative;background:#fff;color:#222;border:2px solid var(--ink);padding:18px;font-family:Arial,sans-serif;max-width:520px}
+.poster button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;outline-offset:3px}
+.poster button:hover{outline:3px dashed #1f47a6}
+.poster .p-title{font:700 30px/1.1 "Courier New",monospace;color:#e53935;margin-bottom:10px}
+.poster .p-title.fix{font:700 30px/1.1 Arial,sans-serif;color:#1a2236}
+.poster .p-text{font:15px/1.35 Arial,sans-serif;color:#8e24aa;margin-bottom:12px}
+.poster .p-text.fix{font-size:20px;color:#1a2236}
+.poster .p-chart{margin-top:30px;display:flex;align-items:flex-end;gap:12px;height:150px;border-bottom:2px solid #222;padding:0 6px}
+.p-chart span{flex:1;position:relative}
+.p-chart small{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:12px;color:#222;display:none}
+.p-chart em{position:absolute;top:-20px;left:0;right:0;text-align:center;font:700 14px Arial;color:#222;font-style:normal;display:none}
+.p-chart.fix small,.p-chart.fix em{display:block}
+.poster .p-src{margin-top:34px;font:13px Arial,sans-serif;color:#555;min-height:28px}
+.diag{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.diag li{padding:9px 12px;border:2px dashed var(--rule);font-size:15.5px}
+.diag li.found{border-style:solid;background:var(--raised)}
+.diag li.found b{color:var(--check)}
+/* Тест */
+.quiz{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:q}
+.quiz > li{background:var(--raised);border:2px solid var(--rule);padding:12px 14px;counter-increment:q}
+.quiz > li > p{font-weight:600}
+.quiz > li > p::before{content:counter(q) ". ";font-family:var(--mono);color:var(--pen)}
+.quiz .opts{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.result{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-top:14px}
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="Зміст"><div class="topnav">
+  <a href="#start">Початок</a><a href="#detective">Детектив кодів</a><a href="#bits">Біти</a><a href="#robot">Робот</a><a href="#caesar">Шифр Цезаря</a><a href="#data">Текст чи діаграма</a><a href="#types">Види інфографіки</a><a href="#doctor">Лікар інфографіки</a><a href="#test">Перевір себе</a>
+</div></nav>
+
+<section class="sheet" id="start">
+  <div class="cols cols--wide" style="align-items:center">
+    <div>
+      <div class="label">Інформатика · 6 клас · уроки 29–30</div>
+      <h1 class="display">Кодуємо й показуємо дані</h1>
+      <p class="lead" style="margin-top:14px">Тренажер до тем «Кодування даних» і «Візуалізація даних. Інфографіка». Проходь аркуші по черзі: спершу коди, потім діаграми.</p>
+      <ol class="toc">
+        <li><a href="#detective"><span>Детектив кодів: що це за код?</span></a></li>
+        <li><a href="#bits"><span>Лампочки-біти: скільки варіантів?</span></a></li>
+        <li><a href="#robot"><span>Робот і двійковий код</span></a></li>
+        <li><a href="#caesar"><span>Шифр Цезаря: шифруй і розшифровуй</span></a></li>
+        <li><a href="#data"><span>Текст чи діаграма: що зрозуміло швидше?</span></a></li>
+        <li><a href="#types"><span>Гра «Який вид інфографіки?»</span></a></li>
+        <li><a href="#doctor"><span>Лікар інфографіки: знайди 5 помилок</span></a></li>
+        <li><a href="#test"><span>Перевір себе — для домашнього завдання</span></a></li>
+      </ol>
+    </div>
+    <svg class="sketch" viewBox="0 0 400 420" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
+      <defs><pattern id="ht" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="10" fill="currentColor" stroke="none"/></pattern></defs>
+      <rect x="20" y="20" width="80" height="80"/><rect x="40" y="40" width="40" height="40" fill="url(#ht)"/>
+      <rect x="180" y="20" width="80" height="80"/><rect x="200" y="40" width="40" height="40" fill="url(#ht)"/>
+      <rect x="20" y="170" width="80" height="80"/><rect x="40" y="190" width="40" height="40" fill="url(#ht)"/>
+      <rect x="125" y="25" width="28" height="28" fill="url(#ht)"/><rect x="125" y="85" width="28" height="28" fill="url(#ht)"/>
+      <rect x="125" y="140" width="28" height="28" fill="url(#ht)"/><rect x="175" y="140" width="28" height="28" fill="url(#ht)"/>
+      <rect x="230" y="140" width="28" height="28" fill="url(#ht)"/><rect x="150" y="195" width="28" height="28" fill="url(#ht)"/>
+      <rect x="205" y="215" width="28" height="28" fill="url(#ht)"/>
+      <path d="M320 60 V250" stroke-dasharray="10 8"/><path d="M306 236 L320 254 L334 236"/>
+      <path d="M20 400 H380"/>
+      <rect x="40" y="340" width="50" height="60" fill="url(#ht)"/><rect x="120" y="290" width="50" height="110" fill="url(#ht)"/>
+      <rect x="200" y="320" width="50" height="80" fill="url(#ht)"/><rect x="280" y="270" width="50" height="130" fill="url(#ht)"/>
+    </svg>
+  </div>
+  <div class="stamp"><span>ІНФ · 6</span><span>Тема 3. Дані</span><span>Уроки 29–30</span></div>
+</section>
+
+<section class="sheet" id="detective">
+  <div class="label">Урок 29 · Кодування даних</div>
+  <h2 class="h2">Детектив кодів: що це за код?</h2>
+  <p class="lead">Кожен код має свій <span class="hl">алфавіт</span>. Подивись на знаки й вибери, який це код.</p>
+  <div class="det" id="det"></div>
+  <p class="fb" id="detScore"></p>
+  <div class="margin">підр.<br>с. 158</div>
+  <div class="stamp"><span>ІНФ · 6</span><span>Детектив кодів</span><span>Арк. 02</span></div>
+</section>
+
+<section class="sheet" id="bits">
+  <div class="label">Урок 29 · Кодування в комп’ютері</div>
+  <h2 class="h2">Лампочки-біти: скільки варіантів?</h2>
+  <p class="lead">Комп’ютер розрізняє два стани: є сигнал — <b>1</b>, немає — <b>0</b>. Один такий знак — <span class="hl">біт</span>. Натискай лампочки й додавай біти.</p>
+  <div class="row"><span class="muted">Бітів:</span><div class="row" id="nBits"></div></div>
+  <div class="lamps" id="lamps"></div>
+  <div class="stat">
+    <div><small>Код</small><div class="big" id="bCode">0</div></div>
+    <div><small>Номер коду</small><div class="big" id="bNum">0</div></div>
+    <div><small>Різних кодів</small><div class="big sig" id="bAll">2</div></div>
+  </div>
+  <p class="muted" id="bNote" style="margin-top:12px"></p>
+  <div class="stamp"><span>ІНФ · 6</span><span>Біти</span><span>Арк. 03</span></div>
+</section>
+
+<section class="sheet" id="robot">
+  <div class="label">Гра · Двійковий код</div>
+  <h2 class="h2">Робот і двійковий код</h2>
+  <div class="cols">
+    <div>
+      <div class="field" id="field" aria-label="Поле робота"></div>
+    </div>
+    <div>
+      <div class="row" id="lvls"></div>
+      <p class="lead" id="lvlText" style="margin-top:12px"></p>
+      <div class="legend"><b>00</b><span>вгору</span><b>01</b><span>вправо</span><b>10</b><span>вниз</span><b>11</b><span>вліво</span></div>
+      <label class="label" for="prog">Програма для робота</label>
+      <input type="text" id="prog" class="mono" autocomplete="off" spellcheck="false" placeholder="наприклад: 01 01 10">
+      <div class="row" style="margin-top:8px"><button class="btn sig" id="run">Запустити</button><button class="btn" id="reset">Спочатку</button></div>
+      <p class="fb" id="rFb"></p>
+    </div>
+  </div>
+  <div class="stamp"><span>ІНФ · 6</span><span>Робот</span><span>Арк. 04</span></div>
+</section>
+
+<section class="sheet" id="caesar">
+  <div class="label">Урок 29 · Шифри</div>
+  <h2 class="h2">Шифр Цезаря: шифруй і розшифровуй</h2>
+  <div class="def" data-tag="Означення"><p style="margin:0"><span class="hl">Шифр</span> — кодування за правилом, яке ускладнює або унеможливлює прочитання змісту без ключа. У шифрі Цезаря ключ — на скільки позицій зсуваємо кожну літеру.</p></div>
+  <div class="row"><label class="label" for="key">Ключ (зсув): <span id="keyV">3</span></label></div>
+  <input type="range" id="key" min="1" max="10" value="3">
+  <div class="scroll" style="margin:10px 0 16px"><div class="strip" id="strip"></div></div>
+  <div class="cols">
+    <div>
+      <label class="label" for="cIn">Твій текст</label>
+      <textarea id="cIn">Код — це алфавіт і правило</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn on" id="mEnc">Зашифрувати</button><button class="btn" id="mDec">Розшифрувати</button></div>
+    </div>
+    <div>
+      <div class="label">Результат</div>
+      <div class="raised mono" id="cOut" style="min-height:84px;font-size:18px;overflow-wrap:anywhere"></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="copy">Копіювати</button><span class="muted" id="copyFb"></span></div>
+    </div>
+  </div>
+  <h3 class="h3" style="margin-top:26px">Розшифруй слова з теми (ключ 3)</h3>
+  <div class="words" id="words"></div>
+  <div class="margin">підр.<br>с. 159</div>
+  <div class="stamp"><span>ІНФ · 6</span><span>Шифр Цезаря</span><span>Арк. 05</span></div>
+</section>
+
+<section class="sheet" id="data">
+  <div class="label">Урок 30 · Візуалізація даних</div>
+  <h2 class="h2">Текст чи діаграма: що зрозуміло швидше?</h2>
+  <p class="lead">Ті самі дані можна подати по-різному. Зміни числа — і подивись, як змінюються всі види подання.</p>
+  <div class="cols cols--wide">
+    <div>
+      <div class="row" id="views" style="margin-bottom:10px"></div>
+      <div class="view" id="view"></div>
+    </div>
+    <div>
+      <div class="label" style="margin-bottom:6px">Дані: опитування 6-А</div>
+      <div class="ed" id="ed"></div>
+      <p class="muted" style="margin-top:10px;font-size:15px">Зразок: 28 учнів, улюблена гра. Впиши результати власного опитування в чаті класу.</p>
+      <button class="btn" id="dReset">Повернути зразок</button>
+    </div>
+  </div>
+  <div class="stamp"><span>ІНФ · 6</span><span>Візуалізація</span><span>Арк. 06</span></div>
+</section>
+
+<section class="sheet" id="types">
+  <div class="label">Урок 30 · Види інфографіки</div>
+  <h2 class="h2">Гра «Який вид інфографіки?»</h2>
+  <p class="lead">Для кожної теми вибери вид інфографіки. Кожен із 9 видів трапляється один раз.</p>
+  <ol class="quiz" id="tq"></ol>
+  <p class="fb" id="tScore"></p>
+  <div class="margin">підр.<br>с. 173–174</div>
+  <div class="stamp"><span>ІНФ · 6</span><span>Види інфографіки</span><span>Арк. 07</span></div>
+</section>
+
+<section class="sheet" id="doctor">
+  <div class="label">Урок 30 · Інфографіка</div>
+  <h2 class="h2">Лікар інфографіки: знайди 5 помилок</h2>
+  <p class="lead">Натискай на частини «хворої» інфографіки. Кожна знайдена помилка одразу виправляється.</p>
+  <div class="cols">
+    <div class="poster" id="poster">
+      <button class="p-title" data-k="0">ОПИТУВАННЯ</button>
+      <button class="p-text" data-k="1">Багато хто з нашого класу дуже любить грати в різні ігри, а деякі грають менше, і ще є ті, хто майже не грає, але все одно цікавиться іграми.</button>
+      <button class="p-chart" data-k="2" aria-label="Діаграма"></button>
+      <button class="p-src" data-k="4" aria-label="Низ інфографіки">&nbsp;</button>
+    </div>
+    <div>
+      <ul class="diag" id="diag"></ul>
+      <p class="fb" id="dScore"></p>
+      <button class="btn" id="dAgain">Почати заново</button>
+    </div>
+  </div>
+  <div class="stamp"><span>ІНФ · 6</span><span>Лікар інфографіки</span><span>Арк. 08</span></div>
+</section>
+
+<section class="sheet" id="test">
+  <div class="label">Домашнє завдання · Перевір себе</div>
+  <h2 class="h2">Перевір себе: 8 питань</h2>
+  <p class="lead">Відповідай на всі питання й натисни «Перевірити». Зроби скриншот результату для Classroom.</p>
+  <label class="label" for="who">Прізвище, ім’я, клас</label>
+  <input type="text" id="who" autocomplete="off" style="max-width:420px;margin-bottom:14px">
+  <ol class="quiz" id="qq"></ol>
+  <div class="result"><button class="btn sig" id="qCheck">Перевірити</button><button class="btn" id="qAgain">Ще раз</button><div id="qRes"></div></div>
+  <div class="stamp"><span>ІНФ · 6</span><span>Перевір себе</span><span>Арк. 09</span></div>
+</section>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+/* ── Детектив кодів ── */
+const bars = (() => { let x = 4, r = ""; const w = [2,1,3,1,1,2,1,3,2,1,1,2,3,1,2,1,1,3,1,2,2,1,3,1]; w.forEach((k, i) => { if (i % 2 === 0) r += `<rect x="${x}" y="4" width="${k * 3}" height="58" fill="currentColor"/>`; x += k * 3 + 1; }); return `<svg viewBox="0 0 ${x + 4} 80">${r}<text x="4" y="78" font-size="14" font-family="IBM Plex Mono" fill="currentColor">482…</text></svg>`; })();
+const braille = `<svg viewBox="0 0 60 90">${[[15,15,1],[45,15,1],[15,45,0],[45,45,1],[15,75,1],[45,75,0]].map(([x,y,f]) => `<circle cx="${x}" cy="${y}" r="10" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="3"'}/>`).join("")}</svg>`;
+const light = `<svg viewBox="0 0 40 90"><rect x="2" y="2" width="36" height="86" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="20" cy="18" r="10" fill="#e53935"/><circle cx="20" cy="45" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="72" r="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
+const CODES = ["Світлофор", "Азбука Морзе", "Шрифт Брайля", "Штрихкод", "Двійковий код", "Ноти"];
+const DET = [
+  { vis: "··· ——— ···", ans: 1, why: "Алфавіт — крапка й тире. Це SOS, сигнал лиха." },
+  { vis: "01001011", ans: 4, why: "Лише два знаки — 0 і 1. Так кодує комп’ютер." },
+  { vis: braille, ans: 2, why: "6 точок, частина з них опукла. Читають пальцями." },
+  { vis: bars, ans: 3, why: "Смуги різної товщини й цифри — номер товару." },
+  { vis: light, ans: 0, why: "3 кольори. Червоний — стій." },
+  { vis: "до · мі · соль", ans: 5, why: "7 нот кодують мелодію." },
+];
+const detState = DET.map(() => null);
+function renderDet() {
+  $("det").innerHTML = DET.map((d, i) => `<div class="card${detState[i] === d.ans ? " done" : ""}"><div class="vis">${d.vis}</div>
+    <div class="opts">${CODES.map((c, k) => `<button class="btn${detState[i] === k ? (k === d.ans ? " ok" : " bad") : ""}" data-i="${i}" data-k="${k}">${c}</button>`).join("")}</div>
+    <div class="fb ${detState[i] === d.ans ? "ok" : "bad"}">${detState[i] === null ? "" : detState[i] === d.ans ? "✓ " + d.why : "✗ Подивись уважніше на алфавіт."}</div></div>`).join("");
+  const n = detState.filter((v, i) => v === DET[i].ans).length;
+  $("detScore").textContent = n ? `Розпізнано: ${n} з ${DET.length}` : "";
+}
+$("det").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (!b) return; detState[+b.dataset.i] = +b.dataset.k; renderDet(); });
+renderDet();
+
+/* ── Біти ── */
+let nb = 3, bitsV = [0, 0, 0];
+function renderBits() {
+  $("nBits").innerHTML = [1,2,3,4,8].map((n) => `<button class="btn${n === nb ? " on" : ""}" data-n="${n}">${n}</button>`).join("");
+  $("lamps").innerHTML = bitsV.map((v, i) => `<button class="lamp${v ? " on" : ""}" data-i="${i}" aria-label="Біт ${i + 1}: ${v}"><i></i>${v}</button>`).join("");
+  const code = bitsV.join(""); $("bCode").textContent = code; $("bNum").textContent = parseInt(code, 2); $("bAll").textContent = 2 ** nb;
+  $("bNote").textContent = nb === 8 ? "8 бітів = 1 байт. Ним можна закодувати 256 різних знаків, наприклад літеру." : `Додай ще один біт — і варіантів стане ${2 ** (nb + 1)}: удвічі більше.`;
+}
+$("nBits").addEventListener("click", (e) => { const b = e.target.closest("button[data-n]"); if (!b) return; nb = +b.dataset.n; bitsV = Array(nb).fill(0); renderBits(); });
+$("lamps").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (!b) return; bitsV[+b.dataset.i] ^= 1; renderBits(); });
+renderBits();
+
+/* ── Робот ── */
+const COLS = 6, ROWS = 5, MOVES = { "00": [0, -1], "01": [1, 0], "10": [0, 1], "11": [-1, 0] };
+const LV = [
+  { t: "Рівень 1. Декодуй: введи код 01 01 10 10 11 і подивись, де зупиниться робот.", star: [1, 2], walls: [], given: "01 01 10 10 11" },
+  { t: "Рівень 2. Закодуй шлях до зірки. Кожен крок — 2 біти.", star: [4, 3], walls: [] },
+  { t: "Рівень 3. Доведи робота до зірки й обійди стіни.", star: [5, 4], walls: [[1, 1], [2, 1], [3, 1], [3, 2], [3, 3], [1, 3], [1, 4], [5, 2], [4, 2]] },
+];
+let lv = 0, pos = [0, 0], trail = [], timer = null;
+function drawField() {
+  const L = LV[lv], cells = [];
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const w = L.walls.some(([a, b]) => a === x && b === y), s = L.star[0] === x && L.star[1] === y, b = pos[0] === x && pos[1] === y, t = trail.some(([a, c]) => a === x && c === y);
+    cells.push(`<div class="${w ? "wall" : ""}${s && !b ? " star" : ""}${b ? " bot" : ""}${t && !b ? " trail" : ""}"></div>`);
+  }
+  $("field").innerHTML = cells.join("");
+}
+function setLv(i) {
+  lv = i; pos = [0, 0]; trail = []; clearInterval(timer);
+  $("lvls").innerHTML = LV.map((_, k) => `<button class="btn${k === lv ? " on" : ""}" data-l="${k}">Рівень ${k + 1}</button>`).join("");
+  $("lvlText").textContent = LV[lv].t; $("prog").value = ""; $("rFb").textContent = ""; $("rFb").className = "fb"; drawField();
+}
+$("lvls").addEventListener("click", (e) => { const b = e.target.closest("button[data-l]"); if (b) setLv(+b.dataset.l); });
+$("reset").addEventListener("click", () => setLv(lv));
+$("run").addEventListener("click", () => {
+  const raw = $("prog").value.replace(/\s+/g, ""), fb = $("rFb");
+  if (!raw) { fb.className = "fb bad"; fb.textContent = "Впиши програму з 0 і 1."; return; }
+  if (/[^01]/.test(raw)) { fb.className = "fb bad"; fb.textContent = "У двійковому коді лише 0 і 1."; return; }
+  if (raw.length % 2) { fb.className = "fb bad"; fb.textContent = `Знаків ${raw.length} — непарно. Кожен крок має 2 біти.`; return; }
+  const steps = raw.match(/../g); pos = [0, 0]; trail = [[0, 0]]; clearInterval(timer); fb.className = "fb"; fb.textContent = "Робот рушив…"; drawField();
+  let i = 0;
+  timer = setInterval(() => {
+    if (i >= steps.length) {
+      clearInterval(timer); const L = LV[lv], hit = pos[0] === L.star[0] && pos[1] === L.star[1];
+      if (lv === 0) { fb.className = hit ? "fb ok" : "fb bad"; fb.textContent = hit ? "✓ Вправо, вправо, вниз, вниз, вліво — робот на зірці." : "Робот не на зірці. Перевір, чи правильно переписав код."; }
+      else { fb.className = hit ? "fb ok" : "fb bad"; fb.textContent = hit ? `✓ Зірку досягнуто за ${steps.length} кроків (${raw.length} бітів).` : "Робот зупинився не на зірці. Спробуй ще."; }
+      return;
+    }
+    const d = MOVES[steps[i]], nx = pos[0] + d[0], ny = pos[1] + d[1];
+    if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || LV[lv].walls.some(([a, b]) => a === nx && b === ny)) {
+      clearInterval(timer); fb.className = "fb bad"; fb.textContent = `✗ Крок ${i + 1} (${steps[i]}): попереду ${nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS ? "край поля" : "стіна"}.`; return;
+    }
+    pos = [nx, ny]; trail.push([nx, ny]); drawField(); i++;
+  }, 380);
+});
+setLv(0);
+
+/* ── Цезар ── */
+const AB = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя";
+let key = 3, enc = true;
+const shiftCh = (c, k) => { const low = c.toLowerCase(), i = AB.indexOf(low); if (i < 0) return c; const r = AB[(i + k + 33 * 10) % 33]; return c === low ? r : r.toUpperCase(); };
+const caesar = (s, k) => [...s].map((c) => shiftCh(c, k)).join("");
+function renderCaesar() {
+  $("keyV").textContent = key;
+  const used = new Set([...$("cIn").value.toLowerCase()].filter((c) => AB.includes(c)));
+  $("strip").innerHTML = [...AB].map((c) => `<span class="${used.has(c) ? "h" : ""}">${c.toUpperCase()}</span>`).join("") + [...AB].map((c) => `<span class="b">${shiftCh(c, key).toUpperCase()}</span>`).join("");
+  $("cOut").textContent = caesar($("cIn").value, enc ? key : -key);
+  $("mEnc").classList.toggle("on", enc); $("mDec").classList.toggle("on", !enc);
+}
+$("key").addEventListener("input", (e) => { key = +e.target.value; renderCaesar(); });
+$("cIn").addEventListener("input", renderCaesar);
+$("mEnc").addEventListener("click", () => { enc = true; renderCaesar(); });
+$("mDec").addEventListener("click", () => { enc = false; renderCaesar(); });
+$("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("cOut").textContent); $("copyFb").textContent = "Скопійовано"; } catch { $("copyFb").textContent = "Виділи текст і скопіюй вручну"; } });
+renderCaesar();
+const WORDS = ["дані", "шифр", "графік", "код", "біт", "інфографіка"];
+$("words").innerHTML = WORDS.map((w, i) => `<div class="card"><div class="big" style="font-size:26px">${caesar(w, 3).toUpperCase()}</div>
+  <input type="text" data-w="${i}" autocomplete="off" aria-label="Розшифровка слова ${i + 1}"><div class="fb" id="wf${i}"></div></div>`).join("");
+$("words").addEventListener("input", (e) => {
+  const i = e.target.dataset.w; if (i === undefined) return;
+  const v = e.target.value.trim().toLowerCase().replace(/[’'`ʼ]/g, ""), f = $("wf" + i);
+  if (!v) { f.textContent = ""; f.className = "fb"; return; }
+  const ok = v === WORDS[i]; f.className = ok ? "fb ok" : "fb"; f.textContent = ok ? "✓ Правильно" : v.length >= WORDS[i].length ? "Ще ні — рахуй на 3 літери назад" : "";
+});
+
+/* ── Дані ── */
+const SAMPLE = [["Brawl Stars", 11], ["Minecraft", 8], ["Roblox", 5], ["FIFA", 4]];
+let data = SAMPLE.map((r) => r.slice()), view = "text";
+const COL = ["var(--signal)", "var(--pen)", "var(--check)", "var(--rule)"];
+const VIEWS = [["text", "Текст"], ["table", "Таблиця"], ["bar", "Стовпчаста"], ["pie", "Секторна"], ["pict", "Значки"]];
+function renderEd() {
+  $("ed").innerHTML = data.map((r, i) => `<input type="text" data-r="${i}" data-c="0" value="${esc(r[0])}" aria-label="Назва ${i + 1}"><input type="number" min="0" max="99" data-r="${i}" data-c="1" value="${r[1]}" aria-label="Кількість ${i + 1}">`).join("");
+}
+function renderView() {
+  $("views").innerHTML = VIEWS.map(([k, t]) => `<button class="btn${k === view ? " on" : ""}" data-v="${k}">${t}</button>`).join("");
+  const total = data.reduce((a, r) => a + r[1], 0), max = Math.max(1, ...data.map((r) => r[1])), sorted = data.slice().sort((a, b) => b[1] - a[1]);
+  let h = "";
+  if (view === "text") h = `<p class="lead" style="margin:0">Опитали ${total} учнів. ${data.map((r, i) => (i ? `${esc(r[0])} — ${r[1]}` : `${esc(r[0])} обрали ${r[1]}`)).join(", ")}.</p><p class="muted" style="margin-top:14px">Що обрали найчастіше? Щоб відповісти, треба порівняти всі числа в голові.</p>`;
+  if (view === "table") h = `<table class="tbl"><tr><th>Гра</th><th style="text-align:right">Учнів</th><th style="text-align:right">Частка</th></tr>${data.map((r) => `<tr><td>${esc(r[0])}</td><td style="text-align:right">${r[1]}</td><td style="text-align:right">${total ? Math.round((r[1] / total) * 100) : 0} %</td></tr>`).join("")}<tr><td><b>Разом</b></td><td style="text-align:right"><b>${total}</b></td><td></td></tr></table>`;
+  if (view === "bar") h = `<div class="bars">${data.map((r) => `<div class="bar${r[1] === max && r[1] > 0 ? " top" : ""}"><span>${esc(r[0])}</span><i style="width:${(r[1] / max) * 100}%"></i><b>${r[1]}</b></div>`).join("")}</div><p class="muted" style="margin-top:14px">Найдовший стовпчик видно одразу — за секунду.</p>`;
+  if (view === "pie") {
+    let a = -Math.PI / 2, paths = "";
+    data.forEach((r, i) => { if (!total || !r[1]) return; const f = r[1] / total, b = a + f * 2 * Math.PI;
+      paths += f >= 0.999 ? `<circle cx="100" cy="100" r="90" style="fill:${COL[i]}"/>` : `<path d="M100 100 L${100 + 90 * Math.cos(a)} ${100 + 90 * Math.sin(a)} A90 90 0 ${f > 0.5 ? 1 : 0} 1 ${100 + 90 * Math.cos(b)} ${100 + 90 * Math.sin(b)} Z" style="fill:${COL[i]};stroke:var(--raised);stroke-width:3"/>`; a = b; });
+    h = `<div class="row" style="gap:20px;align-items:center"><svg class="pie" viewBox="0 0 200 200" role="img" aria-label="Секторна діаграма">${paths}</svg><div class="key" style="flex-direction:column">${data.map((r, i) => `<span><i style="background:${COL[i]}"></i>${esc(r[0])} — ${total ? Math.round((r[1] / total) * 100) : 0} %</span>`).join("")}</div></div><p class="muted" style="margin-top:12px">Секторна показує частини цілого: увесь круг — це всі ${total} учнів.</p>`;
+  }
+  if (view === "pict") h = `<div class="pict">${data.flatMap((r, i) => Array(Math.min(r[1], 60)).fill(`<i style="background:${COL[i]}"></i>`)).join("")}</div><div class="key">${data.map((r, i) => `<span><i style="background:${COL[i]}"></i>${esc(r[0])}: ${r[1]}</span>`).join("")}</div><p class="muted" style="margin-top:12px">Один квадратик — один учень. Так роблять в інфографіці.</p>`;
+  $("view").innerHTML = h; void sorted;
+}
+$("views").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) { view = b.dataset.v; renderView(); } });
+$("ed").addEventListener("input", (e) => { const t = e.target, r = +t.dataset.r, c = +t.dataset.c; if (isNaN(r)) return; data[r][c] = c ? Math.max(0, Math.min(99, parseInt(t.value, 10) || 0)) : t.value; renderView(); });
+$("dReset").addEventListener("click", () => { data = SAMPLE.map((r) => r.slice()); renderEd(); renderView(); });
+renderEd(); renderView();
+
+/* ── Види інфографіки ── */
+const TYPES = ["Інформаційна", "Хронологічна", "Статистична", "Географічна", "Процесуальна", "Ієрархічна", "Зі списком", "Резюме", "Порівняльна"];
+const TQ = shuffle([
+  ["Ігрові консолі: від першої у 1972 році до сьогодні", 1],
+  ["Річки й озера України на карті", 3],
+  ["Скільки хвилин на день 6-А грає в ігри (опитування)", 2],
+  ["Як приготувати какао: 5 кроків", 4],
+  ["Смартфон чи планшет: що краще для навчання", 8],
+  ["10 порад, як берегти очі за комп’ютером", 6],
+  ["Я, Оля: хобі, навички, досягнення", 7],
+  ["Здорове харчування: від основи піраміди до верхівки", 5],
+  ["Що таке штучний інтелект: коротко про нову ідею", 0],
+]);
+const tAns = TQ.map(() => null);
+function renderTypes() {
+  $("tq").innerHTML = TQ.map(([q, a], i) => `<li><p>${q}</p><div class="opts" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${TYPES.map((t, k) => `<button class="btn${tAns[i] === k ? (k === a ? " ok" : " bad") : ""}" data-i="${i}" data-k="${k}">${t}</button>`).join("")}</div></li>`).join("");
+  const n = tAns.filter((v, i) => v === TQ[i][1]).length, tried = tAns.filter((v) => v !== null).length;
+  $("tScore").className = n === TQ.length ? "fb ok" : "fb"; $("tScore").textContent = tried ? `Правильно: ${n} з ${TQ.length}` : "";
+}
+$("tq").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (!b) return; tAns[+b.dataset.i] = +b.dataset.k; renderTypes(); });
+renderTypes();
+
+/* ── Лікар інфографіки ── */
+const ILL = [
+  ["Заголовок не каже, про що інфографіка.", "Заголовок-питання: «У що грає 6-А?»"],
+  ["«Багато хто», «деякі» — жодного числа, забагато тексту.", "Коротко й з числами: 11 з 28 учнів обирають Brawl Stars."],
+  ["Стовпчики без підписів і чисел.", "Під кожним стовпчиком — назва, над ним — число."],
+  ["6 кольорів — очі розбігаються.", "До 3 кольорів: головне — помаранчевим, решта — синім."],
+  ["Немає джерела даних.", "Внизу: «Джерело: опитування 6-А, грудень»."],
+];
+const PB = [["Brawl Stars", 11], ["Minecraft", 8], ["Roblox", 5], ["FIFA", 4]], RAIN = ["#e53935", "#8e24aa", "#43a047", "#fdd835"];
+let found = new Set();
+function renderDoc() {
+  const p = $("poster"), t = p.querySelector(".p-title"), x = p.querySelector(".p-text"), c = p.querySelector(".p-chart"), s = p.querySelector(".p-src");
+  t.textContent = found.has(0) ? "У що грає 6-А?" : "ОПИТУВАННЯ"; t.classList.toggle("fix", found.has(0));
+  x.textContent = found.has(1) ? "11 з 28 учнів обирають Brawl Stars." : "Багато хто з нашого класу дуже любить грати в різні ігри, а деякі грають менше, і ще є ті, хто майже не грає, але все одно цікавиться іграми.";
+  x.classList.toggle("fix", found.has(1));
+  p.style.background = found.has(3) ? "#fff" : "linear-gradient(135deg,#fff59d,#b3e5fc)";
+  c.classList.toggle("fix", found.has(2));
+  c.innerHTML = PB.map(([n, v], i) => `<span data-k="3" style="height:${(v / 11) * 100}%;background:${found.has(3) ? (i ? "#1f47a6" : "#ea5a16") : RAIN[i]}"><em>${v}</em><small>${n}</small></span>`).join("");
+  s.textContent = found.has(4) ? "Джерело: опитування 6-А, грудень" : " ";
+  $("diag").innerHTML = ILL.map(([bad, fix], i) => `<li class="${found.has(i) ? "found" : ""}">${found.has(i) ? `<b>✓ ${bad}</b><br>${fix}` : `Помилка ${i + 1} — ще не знайдена`}</li>`).join("");
+  $("dScore").className = found.size === 5 ? "fb ok" : "fb"; $("dScore").textContent = `Знайдено: ${found.size} з 5${found.size === 5 ? ". Інфографіку вилікувано." : ""}`;
+}
+$("poster").addEventListener("click", (e) => { const el = e.target.closest("[data-k]"); if (!el) return; e.stopPropagation(); found.add(+el.dataset.k); renderDoc(); });
+$("dAgain").addEventListener("click", () => { found = new Set(); renderDoc(); });
+renderDoc();
+
+/* ── Перевір себе ── */
+const QQ = [
+  ["Кодування — це…", ["перетворення інформації за певним правилом", "приховування інформації від усіх людей", "збереження інформації на флешці", "друк інформації на аркуші паперу"], 0],
+  ["Алфавіт азбуки Морзе — це…", ["цифри 0 і 1", "крапка й тире", "шість опуклих точок", "три кольори світлофора"], 1],
+  ["Скільки різних кодів можна скласти з 3 бітів?", ["3", "6", "8", "9"], 2],
+  ["1 байт — це…", ["2 біти", "10 бітів", "100 бітів", "8 бітів"], 3],
+  ["Шифр Цезаря, ключ 3. Як зашифрувати «БІТ»?", ["ДЛФ", "ҐКХ", "АЗС", "ВІУ"], 1],
+  ["Хто декодує штрихкод на касі?", ["штрихсканер і каса", "принтер чеків", "мікрофон каси", "банківська картка"], 0],
+  ["Для інструкції «Як зробити скриншот: 4 кроки» підійде інфографіка…", ["географічна", "статистична", "процесуальна", "хронологічна"], 2],
+  ["Що обов’язково вказати внизу інфографіки?", ["назву програми", "джерело даних", "список шрифтів", "кількість кольорів"], 1],
+];
+let qa = QQ.map(() => null), checked = false;
+function renderQ() {
+  $("qq").innerHTML = QQ.map(([q, o, a], i) => `<li><p>${q}</p><div class="opts">${o.map((t, k) => {
+    let c = qa[i] === k ? " on" : ""; if (checked) c = k === a && qa[i] === k ? " ok" : qa[i] === k ? " bad" : "";
+    return `<button class="btn${c}" data-i="${i}" data-k="${k}" ${checked ? "disabled" : ""}>${t}</button>`; }).join("")}</div></li>`).join("");
+}
+$("qq").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (!b || checked) return; qa[+b.dataset.i] = +b.dataset.k; renderQ(); });
+$("qCheck").addEventListener("click", () => {
+  const left = qa.filter((v) => v === null).length;
+  if (left) { $("qRes").innerHTML = `<span class="fb bad">Залишилось питань без відповіді: ${left}</span>`; return; }
+  checked = true; renderQ(); const n = qa.filter((v, i) => v === QQ[i][2]).length, d = new Date();
+  const who = esc($("who").value.trim() || "без підпису");
+  $("qRes").innerHTML = `<div class="raised"><div class="big${n >= 6 ? "" : " sig"}">${n} / 8</div><div class="muted">${who} · ${d.toLocaleDateString("uk-UA")} ${d.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}</div></div>`;
+});
+$("qAgain").addEventListener("click", () => { qa = QQ.map(() => null); checked = false; $("qRes").innerHTML = ""; renderQ(); });
+renderQ();
+}
+</script>
+</body>
+</html>
